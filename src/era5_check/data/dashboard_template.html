@@ -12,7 +12,7 @@
   --surface-0: #f5f4f1; --surface-1: #fcfcfb; --border: #e4e3df;
   --text-primary: #0b0b0b; --text-secondary: #52514e; --text-muted: #6f6e69;
   --series-1: #2a78d6; --series-2: #eb6834; --series-3: #1baf7a; --series-4: #8a8983;
-  --mcp-linear: #6250d6; --mcp-variance: #eda100; --mcp-matrix: #e87ba4;
+  --mcp-ratio: #eb6834; --mcp-linear: #6250d6; --mcp-variance: #eda100; --mcp-matrix: #e87ba4;
   --div-neg: #184f95; --div-mid: #e4e3df; --div-pos: #b42323; --grid: #e4e3df; --seq-low: #cde2fb;
 }
 @media (prefers-color-scheme: dark) {
@@ -21,7 +21,7 @@
     --surface-0: #121211; --surface-1: #1a1a19; --border: #383835;
     --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #9a998f;
     --series-1: #3987e5; --series-2: #d95926; --series-3: #199e70; --series-4: #9a998f;
-    --mcp-linear: #9085e9; --mcp-variance: #c98500; --mcp-matrix: #d55181;
+    --mcp-ratio: #d95926; --mcp-linear: #9085e9; --mcp-variance: #c98500; --mcp-matrix: #d55181;
     --div-neg: #5598e7; --div-mid: #4a4a46; --div-pos: #e66767; --grid: #2c2c2a; --seq-low: #1f3550;
   }
 }
@@ -30,7 +30,7 @@
   --surface-0: #121211; --surface-1: #1a1a19; --border: #383835;
   --text-primary: #f0efec; --text-secondary: #c3c2b7; --text-muted: #9a998f;
   --series-1: #3987e5; --series-2: #d95926; --series-3: #199e70; --series-4: #9a998f;
-  --mcp-linear: #9085e9; --mcp-variance: #c98500; --mcp-matrix: #d55181;
+  --mcp-ratio: #d95926; --mcp-linear: #9085e9; --mcp-variance: #c98500; --mcp-matrix: #d55181;
   --div-neg: #5598e7; --div-mid: #4a4a46; --div-pos: #e66767; --grid: #2c2c2a; --seq-low: #1f3550;
 }
 * { box-sizing: border-box; }
@@ -152,7 +152,8 @@ function tiles() {
     [s.wind_bias_range, "ERA5 10 m wind speed bias at lowland and coastal stations (min to max)"],
     [s.summit_bias, "ERA5 wind speed bias on the two mountain summits"],
     [s.ghi_bias_median, "median ERA5 bias of annual GHI, stations " + s.ghi_bias_range],
-    [s.best_mcp, "best long-term correction: mean absolute energy error " + s.best_mcp_error]
+    [s.best_mcp, "lowest MCP energy error, " + s.best_mcp_error + "; mean scaling alone " + s.mcp_ratio_error +
+                 ", raw ERA5 " + s.mcp_raw_error]
   ];
   if (s.cerra_tile) items.push([s.cerra_tile, "CERRA median absolute bias, wind / GHI (ERA5: " + s.cerra_tile_ref + ")"]);
   document.getElementById("tiles").innerHTML =
@@ -235,8 +236,8 @@ function drawStation() {
      marker: {size: 5, color: mc, opacity: 0.5}, hovertemplate: "%{text}<br>station %{x:.2f}<br>" + MLABEL[model] + " %{y:.2f}<extra></extra>"},
     {x: [0, g], y: [0, g], mode: "lines", line: {color: muted, dash: "dash", width: 1}, hoverinfo: "skip"}],
     base({showlegend: false, xaxis: axis("station"), yaxis: axis(MLABEL[model])}), CFG);
-  const names = {raw: "raw ERA5", linear: "linear regression", variance: "variance ratio", matrix: "matrix"};
-  const colors = {raw: css("--series-4"), linear: css("--mcp-linear"), variance: css("--mcp-variance"), matrix: css("--mcp-matrix")};
+  const names = {raw: "raw ERA5", ratio: "mean scaling", linear: "linear regression", variance: "variance ratio", matrix: "matrix"};
+  const colors = {raw: css("--series-4"), ratio: css("--mcp-ratio"), linear: css("--mcp-linear"), variance: css("--mcp-variance"), matrix: css("--mcp-matrix")};
   const mcp = D.mcp.filter(r => r.code === current);
   Plotly.react("c-mcp", Object.keys(names).map(k => {
       const rows = mcp.filter(r => r.method === k);

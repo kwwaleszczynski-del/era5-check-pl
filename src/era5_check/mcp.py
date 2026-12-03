@@ -1,8 +1,9 @@
 """Measure-correlate-predict (MCP): long-term correction of a short measurement with a reanalysis reference.
 
 Reference x = reanalysis wind speed (and direction) at the station, target y = measured wind speed.
-Three transfer functions are fitted on concurrent training years and applied to the reference of the test years:
+Four transfer functions are fitted on concurrent training years and applied to the reference of the test years:
 
+    ratio       y = x mean_y / mean_x, the simplest bias correction: scales the reference to the measured mean.
     linear      y = a + b x, ordinary least squares. Unbiased in the mean but shrinks the spread by r.
     variance    y = mean_y + (std_y / std_x)(x - mean_x), the variance ratio method: keeps mean and spread.
     matrix      empirical distribution of y in each (reference speed bin, direction sector) cell; the predicted
@@ -11,8 +12,9 @@ Three transfer functions are fitted on concurrent training years and applied to 
                 the variance ratio prediction.
 
 ``evaluate`` compares predicted and measured test-year distributions: mean speed error, energy error with the
-MM92 power curve (``energy.wind_energy_error`` conventions: station hub scaling, predictions rounded to whole m/s
-like the synoptic report) and the Wasserstein (earth mover's) distance between the distributions.
+MM92 power curve (``energy.wind_energy_error`` conventions: hub scaling from the training years' measured mean,
+predictions rounded to whole m/s like the synoptic report) and the Wasserstein (earth mover's) distance between
+the distributions. "raw" is the uncorrected reference.
 
 Usage:
     folds = leave_one_year_out(years)                    # [(train_years, test_years), ...]
@@ -29,12 +31,16 @@ from era5_check import energy
 SPEED_BIN = 1.0
 SECTORS = 12
 MIN_CELL = 10
-METHODS = ("raw", "linear", "variance", "matrix")
+METHODS = ("raw", "ratio", "linear", "variance", "matrix")
 
 
 def fit_linear(x, y) -> tuple[float, float]:
     b, a = np.polyfit(np.asarray(x, dtype=float), np.asarray(y, dtype=float), 1)
     return float(a), float(b)
+
+
+def fit_mean_ratio(x, y) -> tuple[float, float]:
+    return 0.0, float(np.mean(np.asarray(y, dtype=float)) / np.mean(np.asarray(x, dtype=float)))
 
 
 def fit_variance_ratio(x, y) -> tuple[float, float]:
@@ -56,7 +62,7 @@ def _cells(x, d) -> tuple[np.ndarray, np.ndarray]:
 class MatrixMCP:
     """Conditional distribution of the target in (reference speed bin, direction sector) cells."""
 
-    def fit(self, x, d, y) -> "MatrixMCP":
+    def fit(self, x, d, y) -> MatrixMCP:
         sbin, sector = _cells(x, d)
         y = np.asarray(y, dtype=float)
         df = pd.DataFrame({"s": sbin, "c": sector, "y": y})
@@ -100,12 +106,12 @@ class MatrixMCP:
 
 
 def leave_one_year_out(years) -> list[tuple[list[int], list[int]]]:
-    ys = sorted(set(int(y) for y in years))
+    ys = sorted({int(y) for y in years})
     return [([t for t in ys if t != y], [y]) for y in ys]
 
 
 def one_year_campaign(years) -> list[tuple[list[int], list[int]]]:
-    ys = sorted(set(int(y) for y in years))
+    ys = sorted({int(y) for y in years})
     return [([y], [t for t in ys if t != y]) for y in ys]
 
 
@@ -123,23 +129,25 @@ def evaluate(x, d, y, year, folds, hub_mean: float = energy.HUB_MEAN_MS) -> pd.D
     x, d, y, year = (np.asarray(v, dtype=float) for v in (x, d, y, year))
     ok = np.isfinite(x) & np.isfinite(d) & np.isfinite(y)
     x, d, y, year = x[ok], d[ok], y[ok], year[ok]
-    k = energy.hub_scale(y, hub_mean)
     rows = []
     for train_years, test_years in folds:
         tr, te = np.isin(year, train_years), np.isin(year, test_years)
         if tr.sum() < 100 or te.sum() < 100:
             continue
         xt, yt = x[te], y[te]
+        k = energy.hub_scale(y[tr], hub_mean)          # from the training years only, as a real campaign would
+        rat = fit_mean_ratio(x[tr], y[tr])
         lin = fit_linear(x[tr], y[tr])
         var = fit_variance_ratio(x[tr], y[tr])
         mat = MatrixMCP().fit(x[tr], d[tr], y[tr])
         preds = {
             "raw": (energy.quantize(xt), np.ones(len(xt))),
+            "ratio": (energy.quantize(affine(xt, *rat)), np.ones(len(xt))),
             "linear": (energy.quantize(affine(xt, *lin)), np.ones(len(xt))),
             "variance": (energy.quantize(affine(xt, *var)), np.ones(len(xt))),
             "matrix": mat.predict_distribution(xt, d[te]),
         }
-        points = {"raw": xt, "linear": affine(xt, *lin), "variance": affine(xt, *var),
+        points = {"raw": xt, "ratio": affine(xt, *rat), "linear": affine(xt, *lin), "variance": affine(xt, *var),
                   "matrix": mat.predict_point(xt, d[te])}
         for method in METHODS:
             vals, w = preds[method]

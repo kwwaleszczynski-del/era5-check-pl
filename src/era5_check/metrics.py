@@ -8,6 +8,7 @@ Usage:
     s = scores(obs, model)                     # dict: n, obs_mean, model_mean, bias, rel_bias_pct, rmse, mae, r2, std_ratio
     by_hour = grouped_scores(obs, model, obs.index.hour)
     k, a = weibull_fit(obs)
+    lo, hi = bootstrap_ci(station_biases, np.median)   # 95 % interval, resampling stations
 """
 from __future__ import annotations
 
@@ -18,6 +19,7 @@ from scipy import stats
 SEASONS = {12: "DJF", 1: "DJF", 2: "DJF", 3: "MAM", 4: "MAM", 5: "MAM",
            6: "JJA", 7: "JJA", 8: "JJA", 9: "SON", 10: "SON", 11: "SON"}
 MIN_SAMPLES = 10
+BOOTSTRAP = 10_000
 
 
 def scores(obs, model) -> dict:
@@ -65,3 +67,14 @@ def weibull_fit(speed) -> tuple[float, float]:
         return np.nan, np.nan
     k, _, a = stats.weibull_min.fit(v, floc=0)
     return float(k), float(a)
+
+
+def bootstrap_ci(values, stat=np.median, level: float = 0.95, n: int = BOOTSTRAP, seed: int = 0) -> tuple[float, float]:
+    """Percentile interval of ``stat`` when the values (one per station) are resampled with replacement."""
+    v = np.asarray(values, dtype=float)
+    v = v[np.isfinite(v)]
+    rng = np.random.default_rng(seed)
+    draws = stat(v[rng.integers(0, len(v), size=(n, len(v)))], axis=1)
+    tail = 100.0 * (1.0 - level) / 2.0
+    lo, hi = np.percentile(draws, [tail, 100.0 - tail])
+    return float(lo), float(hi)

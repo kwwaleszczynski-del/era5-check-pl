@@ -32,7 +32,7 @@ def synthetic_station(row: pd.Series, seed: int) -> tuple[pd.DataFrame, pd.DataF
 
 @pytest.fixture(scope="module")
 def tables():
-    st = load_stations().loc[[250, 650]]
+    st = load_stations().loc[[250, 280, 300, 650]]
     parts, payloads = {}, {}
     for i, (code, row) in enumerate(st.iterrows()):
         wind, solar = synthetic_station(row, i)
@@ -52,7 +52,8 @@ def test_station_tables_content(tables):
     t, _ = tables
     wind = t["scores"][(t["scores"]["sample"] == "wind") & (t["scores"]["model"] == "era5")]
     assert (wind["rel_bias_pct"] > 15).all()                       # obs = 0.8 ERA5: ERA5 about 25 % high
-    assert set(t["scores"]["model"]) == set(MODELS) and len(t["energy"]) == 4
+    assert set(t["scores"]["model"]) == set(MODELS) and len(t["energy"]) == 8
+    assert set(t["annual"]["year"]) == {2012, 2013}
     e = t["energy"][t["energy"]["model"] == "era5"]
     assert (e["ghi_error_pct"].between(0, 6)).all() and (e["pv_error_pct"] > 0).all()
     assert e["pv_years"].iloc[0] == pytest.approx(2.0, abs=0.01)
@@ -71,10 +72,14 @@ def test_report_outputs(tables, tmp_path):
     for fn, args in ((plots.bias_map, (e,)), (plots.bias_vs_terrain, (e,)), (plots.energy_impact, (e,)),
                      (plots.daily_cycle, (t["cycle"], t["season"], e))):
         assert fn(*args, tmp_path / f"{fn.__name__}.png").stat().st_size > 10_000
-    plots.mcp_summary(pipeline.mcp_summary(t["mcp"]), 2, tmp_path / "mcp.png")
+    per_station = pipeline.mcp_station_errors(t["mcp"]).join(e.set_index("code")[["name", "terrain"]])
+    plots.mcp_summary(pipeline.mcp_summary(t["mcp"]), per_station, summary["mcp_matrix_vs_variance"],
+                      tmp_path / "mcp.png")
+    assert summary["per_model"]["era5"]["wind_stations"] == 3
+    assert summary["mcp_matrix_vs_variance"]["stations"] == 4
     plots.example_station(payloads["250"], "Toruń", tmp_path / "ex.png")
     html = dashboard.write_dashboard(t, payloads, summary, tmp_path / "index.html").read_text(encoding="utf-8")
     assert "__DATA__" not in html and "Państwowy Instytut Badawczy" in html
     data = json.loads(html.split("const D = ", 1)[1].split(";\n", 1)[0])
-    assert len(data["stations"]) == 2 and set(data["payload"]["250"]) == set(MODELS)
+    assert len(data["stations"]) == 4 and set(data["payload"]["250"]) == set(MODELS)
     assert data["stations"][0]["m"]["cerra"]["r2_wind"] is not None

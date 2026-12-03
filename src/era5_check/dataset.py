@@ -48,7 +48,7 @@ def load_synop(code: int, data_dir: Path) -> pd.DataFrame:
 def radiation_qc(rad: pd.DataFrame, lat: float, lon: float) -> pd.DataFrame:
     """NaN for physically impossible or outage values (see module docstring); returns a copy."""
     days = pd.DatetimeIndex(rad["date"])
-    offset_h = lon / 15.0 + imgw.equation_of_time_min(days.dayofyear.to_numpy()) / 60.0
+    offset_h = lon / 15.0 + imgw.equation_of_time_min(days.day_of_year.to_numpy()) / 60.0
     mid_utc = days.tz_localize("UTC") + pd.to_timedelta((rad["label"].to_numpy() - 0.5 - offset_h) * 3600, unit="s")
     sp = pvlib.solarposition.get_solarposition(pd.DatetimeIndex(mid_utc), lat, lon)
     mu = np.cos(np.radians(sp["zenith"].to_numpy())).clip(min=0.0)

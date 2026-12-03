@@ -1,4 +1,4 @@
-"""Per-station validation tables: error scores, daily cycle, seasons, energy impact, MCP.
+"""Per-station validation tables: error scores, daily cycle, seasons, years, energy impact, MCP.
 
 Samples:
     wind        every hour where both the station and the reanalysis have a value (10 m, m/s)
@@ -34,7 +34,7 @@ def scores_row(code: int, model: str, sample: str, obs, mod) -> dict:
 
 def station_tables(code: int, row: pd.Series, wind: pd.DataFrame, solar: pd.DataFrame,
                    models: list[str]) -> dict[str, pd.DataFrame]:
-    scores, cycle, season, energy_rows, dist = [], [], [], [], []
+    scores, cycle, season, annual, energy_rows, dist = [], [], [], [], [], []
     day_mask = solar["apparent_zenith"] < DAY_ZENITH
     daily = daily_sums(solar, ["obs"] + models)
     for model in models:
@@ -50,6 +50,8 @@ def station_tables(code: int, row: pd.Series, wind: pd.DataFrame, solar: pd.Data
         for sample, frame in (("wind", w), ("ghi_daily", d)):
             g = metrics.grouped_scores(frame["obs"], frame[model], frame.index.month)
             season.append(g.assign(code=code, model=model, sample=sample).rename_axis("month").reset_index())
+            g = metrics.grouped_scores(frame["obs"], frame[model], frame.index.year)
+            annual.append(g.assign(code=code, model=model, sample=sample).rename_axis("year").reset_index())
         k_obs, a_obs = metrics.weibull_fit(w["obs"])
         k_mod, a_mod = metrics.weibull_fit(energy.quantize(w[model]))
         wind_e = energy.wind_energy_error(w["obs"], w[model])
@@ -65,7 +67,8 @@ def station_tables(code: int, row: pd.Series, wind: pd.DataFrame, solar: pd.Data
         dist.append(pd.DataFrame({"code": code, "model": model, "speed": WIND_BINS[:-1],
                                   "freq_obs": h_obs / h_obs.sum(), "freq_model": h_mod / h_mod.sum()}))
     return {"scores": pd.DataFrame(scores), "cycle": pd.concat(cycle, ignore_index=True),
-            "season": pd.concat(season, ignore_index=True), "energy": pd.DataFrame(energy_rows),
+            "season": pd.concat(season, ignore_index=True), "annual": pd.concat(annual, ignore_index=True),
+            "energy": pd.DataFrame(energy_rows),
             "wind_dist": pd.concat(dist, ignore_index=True)}
 
 

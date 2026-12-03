@@ -12,13 +12,13 @@ from pathlib import Path
 import matplotlib
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt  # noqa: E402
-import numpy as np  # noqa: E402
-import pandas as pd  # noqa: E402
-from matplotlib.colors import LinearSegmentedColormap, TwoSlopeNorm  # noqa: E402
-from matplotlib.ticker import FixedLocator, FuncFormatter  # noqa: E402
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+from matplotlib.colors import LinearSegmentedColormap, TwoSlopeNorm
+from matplotlib.ticker import FixedLocator, FuncFormatter
 
-from era5_check import energy  # noqa: E402
+from era5_check import energy
 
 INK, INK2, GRID, SURFACE = "#0b0b0b", "#52514e", "#e4e3df", "#fcfcfb"
 BLUE, ORANGE, AQUA = "#2a78d6", "#eb6834", "#1baf7a"
@@ -27,8 +27,8 @@ TERRAIN_MARKER = {"coast": "o", "lowland": "s", "upland": "^", "summit": "D"}
 TERRAIN_ORDER = ["coast", "lowland", "upland", "summit"]
 # label offsets [points] for stations that sit close together on the map
 MAP_OFFSET = {650: (6, -11), 625: (6, 3), 510: (-24, -9), 500: (-22, 4), 415: (6, 3), 520: (6, -9)}
-METHOD_LABEL = {"raw": "raw ERA5", "linear": "linear regression", "variance": "variance ratio",
-                "matrix": "matrix method"}
+METHOD_LABEL = {"raw": "raw ERA5", "ratio": "mean scaling", "linear": "linear regression",
+                "variance": "variance ratio", "matrix": "matrix method"}
 
 plt.rcParams.update({
     "figure.facecolor": SURFACE, "axes.facecolor": SURFACE, "savefig.facecolor": SURFACE,
@@ -164,12 +164,8 @@ def daily_cycle(cycle: pd.DataFrame, season: pd.DataFrame, energy_t: pd.DataFram
 def energy_impact(energy_t: pd.DataFrame, path: Path) -> Path:
     fig, axes = plt.subplots(1, 2, figsize=(10.5, 4.2))
     ax = axes[0]
-    ref = np.linspace(-0.8, 0.8, 161)
-    rng = np.random.default_rng(0)
-    base = rng.weibull(2.0, 100_000)
-    base *= energy.HUB_MEAN_MS / base.mean()
-    cf0 = energy.capacity_factor(base)
-    curve = [100 * (energy.capacity_factor(base * (1 + r)) / cf0 - 1) for r in ref]
+    ref = np.linspace(-0.8, 0.8, 81)
+    curve = 100 * energy.scaling_energy_error(ref)
     ax.plot(100 * ref, curve, color=INK2, linewidth=1.2, linestyle="--",
             label="same error on a Weibull k=2, 7 m/s site")
     for terrain in TERRAIN_ORDER:
@@ -203,57 +199,74 @@ def energy_impact(energy_t: pd.DataFrame, path: Path) -> Path:
     return _save(fig, path)
 
 
-def mcp_summary(summary: pd.DataFrame, n_stations: int, path: Path) -> Path:
-    """``summary``: rows (scheme, method) with mean absolute energy error and mean Wasserstein distance."""
-    methods = ["raw", "linear", "variance", "matrix"]
+def mcp_summary(summary: pd.DataFrame, per_station: pd.DataFrame, paired: dict, path: Path) -> Path:
+    """Left: mean absolute energy error per method and scheme. Right: per-station gain of the matrix method over
+    the variance ratio (``per_station``: mean absolute error per station and method, with name and terrain)."""
+    methods = ["raw", "ratio", "linear", "variance", "matrix"]
     schemes = [("leave_one_year_out", "leave-one-year-out (train 5 y, test 1 y)", BLUE),
                ("one_year_campaign", "one-year campaign (train 1 y, test 5 y)", ORANGE)]
-    fig, axes = plt.subplots(1, 2, figsize=(10.5, 3.8))
+    fig, axes = plt.subplots(1, 2, figsize=(10.5, 4.6), gridspec_kw={"width_ratios": [1.25, 1.0]})
+    ax = axes[0]
     x = np.arange(len(methods))
-    for ax, col, title in ((axes[0], "abs_energy_error_pct", "Mean absolute energy error [%]"),
-                           (axes[1], "wasserstein_ms", "Distance between distributions [m/s]")):
-        for i, (scheme, label, color) in enumerate(schemes):
-            vals = summary.loc[scheme].reindex(methods)[col].to_numpy()
-            bars = ax.bar(x + (i - 0.5) * 0.36, vals, width=0.34, color=color, label=label)
-            ax.bar_label(bars, fmt="%.1f" if col.startswith("abs") else "%.2f", fontsize=7.5, color=INK, padding=2)
-        ax.set_xticks(x, [METHOD_LABEL[m] for m in methods])
-        ax.set_title(title)
-        ax.set_yscale("log")
-        ticks = [1, 2, 5, 10, 20, 50] if col.startswith("abs") else [0.1, 0.2, 0.5, 1.0, 2.0]
-        ax.yaxis.set_major_locator(FixedLocator(ticks))
-        ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:g}"))
-        ax.yaxis.set_minor_locator(FixedLocator([]))
-    axes[0].legend(fontsize=7.5, loc="upper right")
-    fig.text(0.01, -0.03, f"Mean over {n_stations} stations and all folds; log scale. Wasserstein (earth "
-             "mover's) distance between the predicted and measured speed distributions.",
-             fontsize=8, color=INK2)
+    for i, (scheme, label, color) in enumerate(schemes):
+        vals = summary.loc[scheme].reindex(methods)["abs_energy_error_pct"].to_numpy()
+        bars = ax.bar(x + (i - 0.5) * 0.38, vals, width=0.36, color=color, label=label)
+        ax.bar_label(bars, fmt="%.1f", fontsize=7.5, color=INK, padding=2)
+    ax.set_xticks(x, [METHOD_LABEL[m].replace(" ", "\n", 1) for m in methods], fontsize=8.5)
+    ax.set_title("Mean absolute energy error [%], log scale")
+    ax.set_yscale("log")
+    ax.yaxis.set_major_locator(FixedLocator([1, 2, 5, 10, 20, 50]))
+    ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:g}"))
+    ax.yaxis.set_minor_locator(FixedLocator([]))
+    ax.legend(fontsize=7.5, loc="upper right")
+    ax = axes[1]
+    d = (per_station["variance"] - per_station["matrix"]).sort_values()
+    y = np.arange(len(d))
+    summit = per_station.loc[d.index, "terrain"].eq("summit").to_numpy()
+    ax.axvspan(paired["gain_lo_pp"], paired["gain_hi_pp"], color=BLUE, alpha=0.15, linewidth=0,
+               label=f"mean {paired['gain_pp']:.1f} pp, 95 % interval (stations resampled)")
+    ax.scatter(d[~summit], y[~summit], color=BLUE, s=34, edgecolor=SURFACE, linewidth=1.2, zorder=3)
+    ax.scatter(d[summit], y[summit], color=BLUE, marker="D", s=34, edgecolor=SURFACE, linewidth=1.2, zorder=3,
+               label="summit")
+    ax.axvline(0, color=INK2, linewidth=1)
+    ax.set_yticks(y, per_station.loc[d.index, "name"], fontsize=8)
+    ax.grid(axis="y", visible=False)
+    ax.set_xlabel("variance ratio error minus matrix error [pp]")
+    ax.set_title("Where the matrix method gains (right of 0)")
+    ax.legend(fontsize=7.5, loc="lower right")
+    fig.text(0.01, -0.02, "Energy error of the predicted held-out distribution, MM92 curve; the station is the "
+             "unit of the interval, its folds are not independent.", fontsize=8, color=INK2)
     fig.tight_layout()
     return _save(fig, path)
 
 
-def kelmarsh_figure(pair_hist: dict, kel: pd.DataFrame, path: Path) -> Path:
-    fig, axes = plt.subplots(1, 2, figsize=(10.5, 3.8))
+def kelmarsh_figure(pair_hist: pd.DataFrame, kel: pd.DataFrame, path: Path) -> Path:
+    fig, axes = plt.subplots(1, 2, figsize=(10.5, 3.9), gridspec_kw={"width_ratios": [1.0, 1.15]})
     ax = axes[0]
     ax.bar(pair_hist["speed"], pair_hist["obs"], width=0.45, color=BLUE, label="nacelle anemometers", align="edge")
     ax.bar(np.asarray(pair_hist["speed"]) + 0.5, pair_hist["era5"], width=0.45, color=ORANGE,
            label="ERA5 at 78.5 m", align="edge")
     ax.set_xlabel("hourly wind speed [m/s]")
     ax.set_ylabel("share of hours [%]")
-    ax.set_title("Kelmarsh 2016-2021: hub-height wind distribution")
+    ax.set_title("Kelmarsh: free-stream turbines, normal operation")
     ax.legend(fontsize=8)
     ax = axes[1]
-    cells = [[f"{r['rel_bias_pct']:+.1f} %", f"{r['rmse']:.2f}", f"{r['r2']:.2f}", f"{r['energy_error_pct']:+.1f} %"]
-             for _, r in kel.iterrows()]
+
+    def cell(v, f):
+        return "-" if not np.isfinite(v) else f.format(v)
+
+    cells = [[cell(r.get("rel_bias_pct", np.nan), "{:+.1f} %"), cell(r.get("r2", np.nan), "{:.2f}"),
+              cell(r["energy_vs_power_pct"], "{:+.1f} %")] for _, r in kel.iterrows()]
     ax.axis("off")
-    table = ax.table(cellText=cells, rowLabels=kel["series"].tolist(),
-                     colLabels=["speed bias", "RMSE [m/s]", "R2", "energy error"], loc="center", cellLoc="center")
+    table = ax.table(cellText=cells, rowLabels=kel["series"].tolist(), loc="center", cellLoc="center",
+                     colLabels=["speed vs nacelle", "R2", "energy vs\nmeasured power"])
     table.auto_set_font_size(False)
     table.set_fontsize(8.5)
-    table.scale(1.0, 1.6)
-    for (r, c), cell in table.get_celld().items():
-        cell.set_edgecolor(GRID)
-        cell.set_facecolor(SURFACE)
-    ax.set_title("Hourly scores against the farm-mean nacelle wind", pad=14)
+    table.scale(1.0, 1.9)
+    for cell_ in table.get_celld().values():
+        cell_.set_edgecolor(GRID)
+        cell_.set_facecolor(SURFACE)
+    ax.set_title("Hourly scores and energy error", pad=14)
     fig.tight_layout()
     return _save(fig, path)
 

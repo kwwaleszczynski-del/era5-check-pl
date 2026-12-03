@@ -72,6 +72,22 @@ def capacity_factor(ws, weights=None) -> float:
     return float((p[ok] * w[ok]).sum() / w[ok].sum())
 
 
+def weibull_capacity_factor(mean: float = HUB_MEAN_MS, k: float = 2.0, step: float = 0.01) -> float:
+    """Capacity factor of the MM92 curve under a Weibull wind speed distribution with the given mean and shape."""
+    from scipy import special, stats
+
+    scale = mean / special.gamma(1.0 + 1.0 / k)
+    v = np.arange(0.0, 40.0, step) + step / 2
+    return float(np.sum(power_pu(v) * stats.weibull_min.pdf(v, k, scale=scale)) * step)
+
+
+def scaling_energy_error(rel_speed_error, mean: float = HUB_MEAN_MS, k: float = 2.0) -> np.ndarray:
+    """Energy error [fraction] from scaling every speed of a Weibull site by (1 + rel_speed_error)."""
+    r = np.atleast_1d(np.asarray(rel_speed_error, dtype=float))
+    cf0 = weibull_capacity_factor(mean, k)
+    return np.array([weibull_capacity_factor(mean * (1.0 + x), k) / cf0 - 1.0 for x in r])
+
+
 def wind_energy_error(obs, model, hub_mean: float = HUB_MEAN_MS) -> dict:
     """Capacity factors on the pairs where both exist, with the station's hub scaling, and the relative errors."""
     o = np.asarray(obs, dtype=float)
@@ -104,7 +120,7 @@ def pv_yield(ghi: pd.Series, temp_air: pd.Series, wind: pd.Series, lat: float, l
     azi = sp["azimuth"].to_numpy()
     g = ghi.to_numpy(dtype=float).clip(min=0.0)
     mid = ghi.index + HALF_HOUR
-    split = pvlib.irradiance.erbs(g, sp["zenith"].to_numpy(), mid.dayofyear.to_numpy())
+    split = pvlib.irradiance.erbs(g, sp["zenith"].to_numpy(), mid.day_of_year.to_numpy())
     dni = np.nan_to_num(np.asarray(split["dni"], dtype=float), nan=0.0).clip(min=0.0)
     dhi = np.asarray(split["dhi"], dtype=float)
     dni_extra = pvlib.irradiance.get_extra_radiation(mid).to_numpy()

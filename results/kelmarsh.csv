@@ -1,3 +1,4 @@
-series,n,obs_mean,model_mean,bias,rel_bias_pct,rmse,mae,r2,std_ratio,cf_obs,cf_model,energy_error_pct
-ERA5 interpolated to 78.5 m,51238,6.275,6.899,0.6244,9.952,1.284,1.005,0.8691,1.143,0.3109,0.384,23.52
-ERA5 100 m as is,51238,6.275,7.273,0.9984,15.91,1.568,1.253,0.8662,1.196,0.3109,0.4245,36.55
+series,n,hours_share,cf_power,cf_model,energy_vs_power_pct,energy_vs_nacelle_pct,obs_mean,model_mean,bias,rel_bias_pct,rmse,mae,r2,std_ratio
+MM92 curve on the nacelle wind,48435,0.9207,0.3337,0.3389,1.567,0,,,,,,,,
+ERA5 interpolated to 78.5 m,48435,0.9207,0.3337,0.3838,15.01,13.24,6.513,6.89,0.3769,5.787,1.209,0.9389,0.8588,1.142
+ERA5 100 m as is,48435,0.9207,0.3337,0.4245,27.22,25.25,6.513,7.263,0.7506,11.53,1.439,1.127,0.8579,1.195

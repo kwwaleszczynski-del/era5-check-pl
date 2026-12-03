@@ -5,6 +5,8 @@
   "ghi_bias_range": "-4.4 to +10.2 %",
   "best_mcp": "Matrix method",
   "best_mcp_error": "5.4 %",
+  "mcp_ratio_error": "7.3 %",
+  "mcp_raw_error": "40.9 %",
   "default_station": 250,
   "models": [
     "era5",
@@ -12,44 +14,365 @@
   ],
   "per_model": {
     "era5": {
-      "wind_bias_median_pct": 8.463,
-      "wind_abs_bias_median_pct": 14.07,
+      "wind_stations": 16,
+      "wind_codes": [
+        120,
+        230,
+        300,
+        250,
+        280,
+        345,
+        465,
+        415,
+        455,
+        469,
+        497,
+        500,
+        520,
+        600,
+        690,
+        625
+      ],
+      "wind_excluded_day_only": [
+        100
+      ],
+      "wind_bias_median_pct": 8.4505,
+      "wind_bias_median_ci_pct": [
+        1.641,
+        31.13
+      ],
+      "wind_bias_q25_pct": 1.52925,
+      "wind_bias_q75_pct": 31.1725,
+      "wind_bias_min_pct": -14.07,
+      "wind_bias_max_pct": 54.09,
+      "wind_abs_bias_median_pct": 11.2665,
+      "wind_abs_bias_median_ci_pct": [
+        5.4035,
+        31.13
+      ],
       "wind_bias_flat_min_pct": -14.07,
       "wind_bias_flat_max_pct": 54.09,
       "wind_bias_summits_pct": [
         -74.23,
         -67.92
       ],
-      "wind_r2_median": 0.6138,
-      "wind_energy_abs_error_median_pct": 24.4,
+      "wind_r2_median": 0.6253,
+      "wind_energy_abs_error_median_pct": 22.15,
+      "elasticity_median": 1.6600000000000001,
+      "elasticity_stations": 12,
       "ghi_bias_median_pct": 2.157,
+      "ghi_bias_median_ci_pct": [
+        -2.401,
+        4.79
+      ],
       "ghi_abs_bias_median_pct": 3.35,
       "ghi_bias_min_pct": -4.395,
       "ghi_bias_max_pct": 10.16,
       "ghi_hourly_r2_median": 0.8179,
       "ghi_daily_r2_median": 0.9268,
-      "pv_abs_error_median_pct": 3.666
+      "pv_abs_error_median_pct": 3.666,
+      "pv_ghi_ratio_median": 1.1072834645669292,
+      "pv_error_max_pct": 13.39,
+      "spearman_elev_m": {
+        "rho": -0.09999999999999999,
+        "p": 0.7125163701282782
+      },
+      "spearman_sea_km": {
+        "rho": -0.19999999999999998,
+        "p": 0.45768790507519996
+      },
+      "wind_annual_range_median_pp": 11.549499999999998,
+      "wind_annual_range": {
+        "120": [
+          -0.6645,
+          20.47
+        ],
+        "230": [
+          45.95,
+          65.51
+        ],
+        "250": [
+          36.58,
+          55.69
+        ],
+        "280": [
+          3.756,
+          11.5
+        ],
+        "300": [
+          25.41,
+          36.86
+        ],
+        "345": [
+          -17.04,
+          -7.49
+        ],
+        "415": [
+          -1.882,
+          5.66
+        ],
+        "455": [
+          21.58,
+          30.31
+        ],
+        "465": [
+          1.386,
+          16.05
+        ],
+        "469": [
+          3.139,
+          15.45
+        ],
+        "497": [
+          -5.892,
+          4.053
+        ],
+        "500": [
+          23.0,
+          27.86
+        ],
+        "520": [
+          -4.418,
+          0.1265
+        ],
+        "600": [
+          -3.517,
+          8.132
+        ],
+        "625": [
+          38.21,
+          61.37
+        ],
+        "690": [
+          24.52,
+          42.85
+        ]
+      }
     },
     "cerra": {
-      "wind_bias_median_pct": 4.562,
-      "wind_abs_bias_median_pct": 9.643,
+      "wind_stations": 16,
+      "wind_codes": [
+        120,
+        230,
+        300,
+        250,
+        280,
+        345,
+        465,
+        415,
+        455,
+        469,
+        497,
+        500,
+        520,
+        600,
+        690,
+        625
+      ],
+      "wind_excluded_day_only": [
+        100
+      ],
+      "wind_bias_median_pct": 3.4945000000000004,
+      "wind_bias_median_ci_pct": [
+        -6.207,
+        31.92
+      ],
+      "wind_bias_q25_pct": -6.4775,
+      "wind_bias_q75_pct": 32.4525,
+      "wind_bias_min_pct": -13.11,
+      "wind_bias_max_pct": 44.07,
+      "wind_abs_bias_median_pct": 9.262,
+      "wind_abs_bias_median_ci_pct": [
+        5.9254999999999995,
+        31.92
+      ],
       "wind_bias_flat_min_pct": -13.11,
       "wind_bias_flat_max_pct": 44.07,
       "wind_bias_summits_pct": [
         -72.26,
         -51.32
       ],
-      "wind_r2_median": 0.6386,
-      "wind_energy_abs_error_median_pct": 18.22,
+      "wind_r2_median": 0.6436,
+      "wind_energy_abs_error_median_pct": 16.715,
+      "elasticity_median": 1.3295,
+      "elasticity_stations": 12,
       "ghi_bias_median_pct": -1.989,
+      "ghi_bias_median_ci_pct": [
+        -5.592,
+        0.7552
+      ],
       "ghi_abs_bias_median_pct": 5.592,
       "ghi_bias_min_pct": -9.575,
       "ghi_bias_max_pct": 10.74,
       "ghi_hourly_r2_median": 0.8066,
       "ghi_daily_r2_median": 0.927,
-      "pv_abs_error_median_pct": 5.97
+      "pv_abs_error_median_pct": 5.97,
+      "pv_ghi_ratio_median": 1.1343024951846612,
+      "pv_error_max_pct": 12.29,
+      "spearman_elev_m": {
+        "rho": -0.1411764705882353,
+        "p": 0.6020026838819792
+      },
+      "spearman_sea_km": {
+        "rho": -0.1647058823529412,
+        "p": 0.542148135201078
+      },
+      "wind_annual_range_median_pp": 9.939999999999998,
+      "wind_annual_range": {
+        "120": [
+          -18.98,
+          -2.054
+        ],
+        "230": [
+          26.71,
+          42.65
+        ],
+        "250": [
+          37.85,
+          53.61
+        ],
+        "280": [
+          7.477,
+          14.11
+        ],
+        "300": [
+          28.36,
+          39.23
+        ],
+        "345": [
+          -9.588,
+          -0.7924
+        ],
+        "415": [
+          3.487,
+          12.09
+        ],
+        "455": [
+          34.28,
+          42.37
+        ],
+        "465": [
+          0.8959,
+          13.97
+        ],
+        "469": [
+          -5.558,
+          3.452
+        ],
+        "497": [
+          -7.471,
+          -0.2008
+        ],
+        "500": [
+          -8.158,
+          -4.165
+        ],
+        "520": [
+          -10.67,
+          -4.352
+        ],
+        "600": [
+          -4.69,
+          8.8
+        ],
+        "625": [
+          28.55,
+          55.26
+        ],
+        "690": [
+          -16.31,
+          -3.891
+        ]
+      }
     }
   },
-  "cerra_tile": "10 % / 5.6 %",
-  "cerra_tile_ref": "14 % / 3.4 %"
+  "illustration_energy_error_pct": 15.298256484043593,
+  "illustration_speed_error_pct": 10.0,
+  "mcp_best_method": "matrix",
+  "mcp_matrix_vs_variance": {
+    "a": "variance",
+    "b": "matrix",
+    "a_error_pct": 7.253842885964912,
+    "b_error_pct": 5.448733333333333,
+    "gain_pp": 1.8051095526315795,
+    "gain_lo_pp": 0.9218537778508779,
+    "gain_hi_pp": 2.805135748245614,
+    "gain_no_summit_pp": 1.6122400882352943,
+    "gain_no_summit_lo_pp": 0.6791317517156866,
+    "gain_no_summit_hi_pp": 2.681775713235293,
+    "gain_summits_pp": [
+      2.5128333333333335,
+      4.376166666666666
+    ],
+    "b_better": 15,
+    "stations": 19,
+    "b_worse_codes": [
+      345,
+      120,
+      250,
+      415
+    ]
+  },
+  "mcp_matrix_vs_ratio": {
+    "a": "ratio",
+    "b": "matrix",
+    "a_error_pct": 7.3106798245614035,
+    "b_error_pct": 5.448733333333333,
+    "gain_pp": 1.8619464912280703,
+    "gain_lo_pp": 0.9627329078947376,
+    "gain_hi_pp": 2.915962780701754,
+    "gain_no_summit_pp": 1.6741950980392157,
+    "gain_no_summit_lo_pp": 0.7256106911764709,
+    "gain_no_summit_hi_pp": 2.797596681372549,
+    "gain_summits_pp": [
+      2.7578333333333336,
+      4.157833333333333
+    ],
+    "b_better": 15,
+    "stations": 19,
+    "b_worse_codes": [
+      120,
+      345,
+      250,
+      415
+    ]
+  },
+  "mcp_ratio_vs_raw": {
+    "a": "raw",
+    "b": "ratio",
+    "a_error_pct": 40.937805789473686,
+    "b_error_pct": 7.3106798245614035,
+    "gain_pp": 33.62712596491228,
+    "gain_lo_pp": 20.061111346491224,
+    "gain_hi_pp": 47.97092533333333,
+    "gain_no_summit_pp": 26.852003529411764,
+    "gain_no_summit_lo_pp": 15.260258049019617,
+    "gain_no_summit_hi_pp": 38.95549293137254,
+    "gain_summits_pp": [
+      92.92983333333333,
+      89.50150000000001
+    ],
+    "b_better": 15,
+    "stations": 19,
+    "b_worse_codes": [
+      520,
+      465,
+      497,
+      415
+    ]
+  },
+  "mcp_best_per_station": {
+    "matrix": 15,
+    "variance": 3,
+    "ratio": 1
+  },
+  "mcp_error_vs_drift": {
+    "rho": 0.8441176470588234,
+    "p": 3.930242737399882e-05,
+    "stations": 16
+  },
+  "cerra_r2_better": 17,
+  "cerra_r2_stations": 19,
+  "cerra_tile": "9 % / 5.6 %",
+  "cerra_tile_ref": "11 % / 3.4 %"
 }

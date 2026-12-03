@@ -120,8 +120,8 @@ def parse_synop(zip_bytes: bytes) -> pd.DataFrame:
     df = pd.read_csv(io.StringIO(raw), header=None, usecols=list(SYNOP_COLS.values()), dtype=str,
                      keep_default_na=False)
     df.columns = list(SYNOP_COLS)
-    stamp = pd.to_datetime(dict(year=df["year"].astype(int), month=df["month"].astype(int),
-                                day=df["day"].astype(int), hour=df["hour"].astype(int)), utc=True)
+    stamp = pd.to_datetime({"year": df["year"].astype(int), "month": df["month"].astype(int),
+                            "day": df["day"].astype(int), "hour": df["hour"].astype(int)}, utc=True)
     out = pd.DataFrame(index=pd.DatetimeIndex(stamp, name="time").as_unit("ns"))
     for col in ("wind_speed", "wind_dir", "temp"):
         val = pd.to_numeric(df[col], errors="coerce").to_numpy(dtype=float, copy=True)
@@ -134,7 +134,7 @@ def parse_synop(zip_bytes: bytes) -> pd.DataFrame:
 
 
 _HEAD = re.compile(r"^\s*[A-Za-z][A-Za-z .\-]*?\s+(\d{4})\s+(\d{1,2})\s+(\d{1,2})\s*$")
-_TITLE = re.compile(r"promieniowani[ae]\s+ca[lł]kowit", re.I)
+_TITLE = re.compile(r"promieniowani[ae]\s+ca[lł]kowit", re.IGNORECASE)
 _LABELS = re.compile(r"\s*(\d{1,2}\s+){5,}\d{1,2}\s*")
 _ROW = re.compile(r"^\s*(\d{1,2})((?:\s+-?\d*\.?\d+)+)\s*$")
 
@@ -216,7 +216,7 @@ def solar_to_utc_hourly(rad: pd.DataFrame, lon: float, shift_min: float = 0.0) -
     if rad.empty:
         return pd.Series(dtype=float, name="ghi")
     days = pd.DatetimeIndex(rad["date"])
-    offset_h = lon / 15.0 + equation_of_time_min(days.dayofyear.to_numpy()) / 60.0 + shift_min / 60.0
+    offset_h = lon / 15.0 + equation_of_time_min(days.day_of_year.to_numpy()) / 60.0 + shift_min / 60.0
     start_h = rad["label"].to_numpy(dtype=float) - 1.0 - offset_h           # UTC hours after local midnight
     j0 = np.floor(start_h)
     w0 = j0 + 1.0 - start_h                                                  # share in hour j0
